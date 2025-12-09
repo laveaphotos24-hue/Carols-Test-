@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Christmas Light Show - Beat Flash</title>
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        background: black;
+        transition: background-color 0.05s linear;
+    }
+
+    #msg {
+        position: absolute;
+        top: 20px;
+        width: 100%;
+        text-align: center;
+        color: white;
+        font-size: 1.3rem;
+        font-family: Arial, sans-serif;
+    }
+</style>
+</head>
+<body>
+
+<div id="msg">🎄 Allow microphone access to start the Christmas Light Show 🎤</div>
+
+<script>
+async function startLightShow() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(stream);
+
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        const bufferLength = analyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+
+        source.connect(analyser);
+
+        const colours = [
+            "#FF0000",
+            "#00FF00",
+            "#FFFFFF"
+        ];
+
+        let colourIndex = 0;
+
+        function animate() {
+            analyser.getByteFrequencyData(dataArray);
+
+            let volume = dataArray.reduce((a, b) => a + b) / bufferLength;
+
+            let threshold = 160;
+
+            if (volume > threshold) {
+                colourIndex = (colourIndex + 1) % colours.length;
+                document.body.style.backgroundColor = colours[colourIndex];
+            } else {
+                let intensity = Math.min(volume / 200, 1);
+                document.body.style.backgroundColor = colours[colourIndex];
+                document.body.style.filter = `brightness(${1 + intensity})`;
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+        document.getElementById("msg").style.display = "none";
+
+    } catch (err) {
+        document.getElementById("msg").innerText =
+            "Microphone access denied. Please refresh and allow mic.";
+    }
+}
+
+startLightShow();
+</script>
+
+</body>
+</html>
